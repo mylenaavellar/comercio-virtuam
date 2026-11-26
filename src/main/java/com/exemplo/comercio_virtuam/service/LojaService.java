@@ -2,10 +2,13 @@ package com.exemplo.comercio_virtuam.service;
 
 import com.exemplo.comercio_virtuam.exception.DadosInvalidosException;
 import com.exemplo.comercio_virtuam.exception.ProdutoExistenteException;
+import com.exemplo.comercio_virtuam.exception.ProdutoNaoEncontradoException;
 import com.exemplo.comercio_virtuam.model.Produto;
+
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
+
 import org.springframework.stereotype.Service;
 
 @Service
@@ -26,5 +29,16 @@ public class LojaService {
         Produto novoProduto = new Produto(codigo, preco);
         produtos.put(codigo, novoProduto);
         return novoProduto;
+    }
+
+    public Integer consultarEstoque(Integer codigo) {
+        if (codigo == null) {
+            throw new DadosInvalidosException("O codigo do produto e obrigatorio.");
+        }
+        Produto produto = produtos.get(codigo);
+        if (produto == null) {
+            throw new ProdutoNaoEncontradoException("Produto nao encontrado com o codigo: " + codigo);
+        }
+        return produto.getEstoque();
     }
 }
