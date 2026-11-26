@@ -2,6 +2,8 @@ package com.exemplo.comercio_virtuam.controller;
 
 import com.exemplo.comercio_virtuam.model.Produto;
 import com.exemplo.comercio_virtuam.model.QuantidadeRequest;
+import com.exemplo.comercio_virtuam.model.VendaRequest;
+import com.exemplo.comercio_virtuam.model.VendaResponse;
 import com.exemplo.comercio_virtuam.service.LojaService;
 import com.exemplo.comercio_virtuam.model.EstoqueResponse;
 
@@ -51,5 +53,11 @@ public class LojaController {
             @RequestBody QuantidadeRequest requisicao) {
         Produto produto = lojaService.saidaEstoque(codigo, requisicao.getQuantidade());
         return ResponseEntity.ok(new EstoqueResponse(produto.getCodigo(), produto.getEstoque()));
+    }
+
+    @PostMapping("/venda")
+    public ResponseEntity<VendaResponse> realizarVenda(@RequestBody(required = false) VendaRequest requisicao) {
+        VendaResponse resposta = lojaService.realizarVenda(requisicao != null ? requisicao.getItens() : null);
+        return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
     }
 }
