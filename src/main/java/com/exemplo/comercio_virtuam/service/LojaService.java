@@ -41,4 +41,16 @@ public class LojaService {
         }
         return produto.getEstoque();
     }
+
+     public Produto entradaEstoque(Integer codigo, Integer quantidade) {
+        if (codigo == null || quantidade == null || quantidade <= 0) {
+            throw new DadosInvalidosException("Codigo e quantidade sao obrigatorios e a quantidade deve ser maior que zero.");
+        }
+        Produto produto = produtos.get(codigo);
+        if (produto == null) {
+            throw new ProdutoNaoEncontradoException("Produto nao encontrado com o codigo: " + codigo);
+        }
+        produto.setEstoque(produto.getEstoque() + quantidade);
+        return produto;
+    }
 }
