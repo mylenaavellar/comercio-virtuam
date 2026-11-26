@@ -44,4 +44,12 @@ public class LojaController {
         Produto produto = lojaService.entradaEstoque(codigo, requisicao.getQuantidade());
         return ResponseEntity.ok(new EstoqueResponse(produto.getCodigo(), produto.getEstoque()));
     }
+
+    @PutMapping("/produto/{codigo}/saida")
+    public ResponseEntity<EstoqueResponse> saidaEstoque(
+            @PathVariable Integer codigo,
+            @RequestBody QuantidadeRequest requisicao) {
+        Produto produto = lojaService.saidaEstoque(codigo, requisicao.getQuantidade());
+        return ResponseEntity.ok(new EstoqueResponse(produto.getCodigo(), produto.getEstoque()));
+    }
 }
