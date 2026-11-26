@@ -2,6 +2,10 @@ package com.exemplo.comercio_virtuam.controller;
 
 import com.exemplo.comercio_virtuam.model.Produto;
 import com.exemplo.comercio_virtuam.service.LojaService;
+import com.exemplo.comercio_virtuam.model.EstoqueResponse;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,5 +27,11 @@ public class LojaController {
     public ResponseEntity<Produto> cadastrarProduto(@RequestBody Produto requisicao) {
         Produto produtoCriado = lojaService.cadastrarProduto(requisicao.getCodigo(), requisicao.getPreco());
         return ResponseEntity.status(HttpStatus.CREATED).body(produtoCriado);
+    }
+
+    @GetMapping("/produto/{codigo}/estoque")
+    public ResponseEntity<EstoqueResponse> consultarEstoque(@PathVariable Integer codigo) {
+        Integer estoque = lojaService.consultarEstoque(codigo);
+        return ResponseEntity.ok(new EstoqueResponse(codigo, estoque));
     }
 }
