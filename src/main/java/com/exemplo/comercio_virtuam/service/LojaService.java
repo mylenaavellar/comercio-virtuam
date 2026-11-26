@@ -3,10 +3,15 @@ package com.exemplo.comercio_virtuam.service;
 import com.exemplo.comercio_virtuam.exception.DadosInvalidosException;
 import com.exemplo.comercio_virtuam.exception.ProdutoExistenteException;
 import com.exemplo.comercio_virtuam.exception.ProdutoNaoEncontradoException;
+import com.exemplo.comercio_virtuam.model.ItemVendaRequest;
+import com.exemplo.comercio_virtuam.model.ItemVendaResponse;
 import com.exemplo.comercio_virtuam.model.Produto;
+import com.exemplo.comercio_virtuam.model.VendaResponse;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
@@ -67,5 +72,50 @@ public class LojaService {
         }
         produto.setEstoque(produto.getEstoque() - quantidade);
         return produto;
+    }
+
+    public VendaResponse realizarVenda(List<ItemVendaRequest> itens) {
+        // 400 Bad Request: lista de itens ausente ou vazia
+        if (itens == null || itens.isEmpty()) {
+            throw new DadosInvalidosException("A lista de itens da venda nao pode ser vazia.");
+        }
+
+        // Fase 1: Validacao atomica (nenhum estoque e alterado aqui)
+        Map<Integer, Integer> quantidadeReservada = new HashMap<>();
+        for (ItemVendaRequest item : itens) {
+            if (item == null || item.getCodigo() == null || item.getQuantidade() == null || item.getQuantidade() <= 0) {
+                throw new DadosInvalidosException("Cada item deve possuir codigo e quantidade valida maior que zero.");
+            }
+            Produto produto = produtos.get(item.getCodigo());
+            if (produto == null) {
+                throw new ProdutoNaoEncontradoException("Produto nao encontrado com o codigo: " + item.getCodigo());
+            }
+            int totalSolicitado = quantidadeReservada.getOrDefault(item.getCodigo(), 0) + item.getQuantidade();
+            if (produto.getEstoque() < totalSolicitado) {
+                throw new DadosInvalidosException("Estoque insuficiente para o produto: " + item.getCodigo());
+            }
+            quantidadeReservada.put(item.getCodigo(), totalSolicitado);
+        }
+
+        // Fase 2: Efetivacao da baixa no estoque e calculo dos valores
+        BigDecimal totalVenda = BigDecimal.ZERO;
+        List<ItemVendaResponse> itensResponse = new ArrayList<>();
+
+        for (ItemVendaRequest item : itens) {
+            Produto produto = produtos.get(item.getCodigo());
+            produto.setEstoque(produto.getEstoque() - item.getQuantidade());
+
+            BigDecimal subtotal = produto.getPreco().multiply(BigDecimal.valueOf(item.getQuantidade()));
+            totalVenda = totalVenda.add(subtotal);
+
+            itensResponse.add(new ItemVendaResponse(
+                    produto.getCodigo(),
+                    item.getQuantidade(),
+                    subtotal,
+                    produto.getEstoque()
+            ));
+        }
+
+        return new VendaResponse(totalVenda, itensResponse);
     }
 }
