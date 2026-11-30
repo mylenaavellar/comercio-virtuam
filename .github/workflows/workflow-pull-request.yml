@@ -1,0 +1,35 @@
+name: "Workflow 2 - Validacao do Pull Request"
+
+on:
+  pull_request:
+    branches:
+      - develop
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+jobs:
+  validacao-pr:
+    name: "Validar Build e Testes Unitarios"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do resultado do merge com a develop
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: "maven"
+
+      - name: Resolver as dependencias do projeto
+        run: mvn -B dependency:resolve
+
+      - name: Buildar o sistema (compilar codigo e testes)
+        run: mvn -B test-compile
+
+      - name: Executar os testes unitarios
+        run: mvn -B test

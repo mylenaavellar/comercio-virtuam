@@ -1,0 +1,28 @@
+name: "Workflow 1 - Build (Feature)"
+
+on:
+  push:
+    branches:
+      - "feature/**"
+
+jobs:
+  build:
+    name: "Build rapido"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: "maven"
+
+      - name: Resolver as dependencias do projeto
+        run: mvn -B dependency:resolve
+
+      - name: Buildar o sistema (compilar sem executar testes unitarios)
+        run: mvn -B test-compile
