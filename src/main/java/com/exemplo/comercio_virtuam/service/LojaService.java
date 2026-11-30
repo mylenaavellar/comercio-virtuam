@@ -67,9 +67,6 @@ public class LojaService {
         if (produto == null) {
             throw new ProdutoNaoEncontradoException("Produto nao encontrado com o codigo: " + codigo);
         }
-        if (produto.getEstoque() < quantidade) {
-            throw new DadosInvalidosException("Estoque insuficiente para o produto: " + codigo);
-        }
         produto.setEstoque(produto.getEstoque() - quantidade);
         return produto;
     }
