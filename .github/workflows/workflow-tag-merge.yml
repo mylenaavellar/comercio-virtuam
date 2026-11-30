@@ -1,0 +1,36 @@
+name: "Workflow 3 - Marcacao da Configuracao Integrada"
+
+on:
+  pull_request:
+    branches:
+      - develop
+    types:
+      - closed
+
+permissions:
+  contents: write
+
+jobs:
+  marcar-tag:
+    name: "Criar Tag apos Merge na Develop"
+    if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'feature/')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do commit resultante do merge na develop
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Criar e publicar tag build-<branch>
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          BRANCH_SEM_PREFIXO="${HEAD_REF#feature/}"
+          TAG_NAME="build-${BRANCH_SEM_PREFIXO}"
+          echo "Criando/atualizando tag ${TAG_NAME} para o commit ${MERGE_SHA}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -f "${TAG_NAME}" "${MERGE_SHA}"
+          git push origin -f "refs/tags/${TAG_NAME}"
