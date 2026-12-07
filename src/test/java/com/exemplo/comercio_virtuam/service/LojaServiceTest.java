@@ -1,24 +1,25 @@
 package com.exemplo.comercio_virtuam.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+
+import com.exemplo.comercio_virtuam.exception.DadosInvalidosException;
+import com.exemplo.comercio_virtuam.exception.EstoqueInsuficienteException;
+import com.exemplo.comercio_virtuam.exception.ProdutoExistenteException;
+import com.exemplo.comercio_virtuam.exception.ProdutoNaoEncontradoException;
+import com.exemplo.comercio_virtuam.model.ItemVendaRequest;
+import com.exemplo.comercio_virtuam.model.Produto;
+import com.exemplo.comercio_virtuam.model.ProdutoDestaque;
+import com.exemplo.comercio_virtuam.model.ProdutoImportado;
+import com.exemplo.comercio_virtuam.model.TipoProduto;
+import com.exemplo.comercio_virtuam.model.VendaResponse;
+import java.math.BigDecimal;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import java.math.BigDecimal;
-import java.util.List;
-
-import com.exemplo.comercio_virtuam.exception.ProdutoExistenteException;
-import com.exemplo.comercio_virtuam.exception.ProdutoNaoEncontradoException;
-import com.exemplo.comercio_virtuam.exception.EstoqueInsuficienteException;
-import com.exemplo.comercio_virtuam.model.ItemVendaRequest;
-import com.exemplo.comercio_virtuam.model.Produto;
-import com.exemplo.comercio_virtuam.model.VendaResponse;
-import com.exemplo.comercio_virtuam.model.ProdutoDestaque;
-import com.exemplo.comercio_virtuam.model.TipoProduto;
-import com.exemplo.comercio_virtuam.model.ProdutoImportado;
 
 class LojaServiceTest {
 
@@ -281,5 +282,81 @@ class LojaServiceTest {
         // Precos dos produtos NORMAL e DESTAQUE nao devem ter sido alterados
         assertEquals(0, new BigDecimal("100.00").compareTo(normal.getPreco()));
         assertEquals(0, new BigDecimal("150.00").compareTo(destaque.getPreco()));
+    }
+
+    // =========================================================================
+    // 8. BUG 2 - VALIDACAO DE VALORES INVALIDOS (400 BAD REQUEST)
+    // =========================================================================
+
+    @Test
+    @DisplayName("Cadastro de Produto: deve rejeitar preco negativo sem cadastrar produto")
+    void deveRejeitarCadastroComPrecoNegativo() {
+        assertThrows(DadosInvalidosException.class, () -> {
+            lojaService.cadastrarProduto(500, new BigDecimal("-10.00"));
+        });
+
+        // Garante que nenhum produto foi cadastrado
+        assertThrows(ProdutoNaoEncontradoException.class, () -> {
+            lojaService.consultarEstoque(500);
+        });
+    }
+
+    @Test
+    @DisplayName("Cadastro de Produto: deve permitir preco igual a zero")
+    void devePermitirCadastroComPrecoZero() {
+        Produto produto = lojaService.cadastrarProduto(501, BigDecimal.ZERO);
+
+        assertNotNull(produto);
+        assertEquals(0, BigDecimal.ZERO.compareTo(produto.getPreco()));
+        assertEquals(0, produto.getEstoque());
+    }
+
+    @Test
+    @DisplayName("Entrada de Estoque: deve rejeitar quantidade zero ou negativa sem alterar estoque")
+    void deveRejeitarEntradaComQuantidadeZeroOuNegativa() {
+        lojaService.cadastrarProduto(502, new BigDecimal("25.00"));
+        lojaService.entradaEstoque(502, 10);
+
+        assertThrows(DadosInvalidosException.class, () -> lojaService.entradaEstoque(502, 0));
+        assertThrows(DadosInvalidosException.class, () -> lojaService.entradaEstoque(502, -5));
+
+        assertEquals(10, lojaService.consultarEstoque(502));
+    }
+
+    @Test
+    @DisplayName("Saida de Estoque: deve rejeitar quantidade zero ou negativa sem alterar estoque")
+    void deveRejeitarSaidaComQuantidadeZeroOuNegativa() {
+        lojaService.cadastrarProduto(503, new BigDecimal("25.00"));
+        lojaService.entradaEstoque(503, 10);
+
+        assertThrows(DadosInvalidosException.class, () -> lojaService.saidaEstoque(503, 0));
+        assertThrows(DadosInvalidosException.class, () -> lojaService.saidaEstoque(503, -3));
+
+        assertEquals(10, lojaService.consultarEstoque(503));
+    }
+
+    @Test
+    @DisplayName("Venda: deve rejeitar item com quantidade zero ou negativa sem alterar estoque de nenhum item")
+    void deveRejeitarVendaComQuantidadeZeroOuNegativaSemAlterarEstoque() {
+        lojaService.cadastrarProduto(504, new BigDecimal("20.00"));
+        lojaService.cadastrarProduto(505, new BigDecimal("30.00"));
+        lojaService.entradaEstoque(504, 10);
+        lojaService.entradaEstoque(505, 10);
+
+        List<ItemVendaRequest> vendaComZero = List.of(
+                new ItemVendaRequest(504, 2),
+                new ItemVendaRequest(505, 0)
+        );
+        assertThrows(DadosInvalidosException.class, () -> lojaService.realizarVenda(vendaComZero));
+
+        List<ItemVendaRequest> vendaComNegativo = List.of(
+                new ItemVendaRequest(504, 2),
+                new ItemVendaRequest(505, -1)
+        );
+        assertThrows(DadosInvalidosException.class, () -> lojaService.realizarVenda(vendaComNegativo));
+
+        // Garante que nenhum estoque foi alterado
+        assertEquals(10, lojaService.consultarEstoque(504));
+        assertEquals(10, lojaService.consultarEstoque(505));
     }
 }
