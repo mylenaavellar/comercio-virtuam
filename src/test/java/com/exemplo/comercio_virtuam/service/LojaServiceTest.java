@@ -14,6 +14,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import com.exemplo.comercio_virtuam.exception.EstoqueInsuficienteException;
 
 class LojaServiceTest {
 
@@ -121,15 +122,17 @@ class LojaServiceTest {
     }
 
     @Test
-    @DisplayName("Saida de Estoque: saida maior que o estoque e permitida e deixa o estoque negativo")
-    void devePermitirSaidaMaiorQueEstoqueDeixandoEstoqueNegativo() {
+    @DisplayName("Saida de Estoque: deve rejeitar saida maior que o estoque sem alterar o saldo")
+    void deveRejeitarSaidaMaiorQueEstoqueSemAlterarSaldo() {
         lojaService.cadastrarProduto(123, new BigDecimal("59.90"));
         lojaService.entradaEstoque(123, 5);
 
-        Produto produtoAtualizado = lojaService.saidaEstoque(123, 8);
+        EstoqueInsuficienteException ex = assertThrows(EstoqueInsuficienteException.class, () -> {
+            lojaService.saidaEstoque(123, 8);
+        });
 
-        assertEquals(-3, produtoAtualizado.getEstoque());
-        assertEquals(-3, lojaService.consultarEstoque(123));
+        assertEquals("Estoque insuficiente para o produto 123", ex.getMessage());
+        assertEquals(5, lojaService.consultarEstoque(123));
     }
 
     // =========================================================================
@@ -174,5 +177,27 @@ class LojaServiceTest {
 
         // Garante que o estoque do produto 123 permaneceu intacto (15)
         assertEquals(15, lojaService.consultarEstoque(123));
+    }
+
+     @Test
+    @DisplayName("Venda: deve rejeitar venda com estoque insuficiente sem alterar o estoque de nenhum item")
+    void vendaComEstoqueInsuficienteNaoDeveAlterarEstoqueDeNenhumItem() {
+        lojaService.cadastrarProduto(123, new BigDecimal("59.90"));
+        lojaService.cadastrarProduto(456, new BigDecimal("69.90"));
+        lojaService.entradaEstoque(123, 10);
+        lojaService.entradaEstoque(456, 2);
+
+        List<ItemVendaRequest> itens = List.of(
+                new ItemVendaRequest(123, 3),
+                new ItemVendaRequest(456, 5) // Estoque insuficiente (apenas 2 disponiveis)
+        );
+
+        EstoqueInsuficienteException ex = assertThrows(EstoqueInsuficienteException.class, () -> {
+            lojaService.realizarVenda(itens);
+        });
+
+        assertEquals("Estoque insuficiente para o produto 456", ex.getMessage());
+        assertEquals(10, lojaService.consultarEstoque(123));
+        assertEquals(2, lojaService.consultarEstoque(456));
     }
 }

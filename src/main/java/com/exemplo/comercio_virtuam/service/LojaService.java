@@ -7,6 +7,7 @@ import com.exemplo.comercio_virtuam.model.ItemVendaRequest;
 import com.exemplo.comercio_virtuam.model.ItemVendaResponse;
 import com.exemplo.comercio_virtuam.model.Produto;
 import com.exemplo.comercio_virtuam.model.VendaResponse;
+import com.exemplo.comercio_virtuam.exception.EstoqueInsuficienteException;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -67,6 +68,9 @@ public class LojaService {
         if (produto == null) {
             throw new ProdutoNaoEncontradoException("Produto nao encontrado com o codigo: " + codigo);
         }
+        if (produto.getEstoque() < quantidade) {
+            throw new EstoqueInsuficienteException(codigo);
+        }
         produto.setEstoque(produto.getEstoque() - quantidade);
         return produto;
     }
@@ -89,7 +93,7 @@ public class LojaService {
             }
             int totalSolicitado = quantidadeReservada.getOrDefault(item.getCodigo(), 0) + item.getQuantidade();
             if (produto.getEstoque() < totalSolicitado) {
-                throw new DadosInvalidosException("Estoque insuficiente para o produto: " + item.getCodigo());
+                throw new EstoqueInsuficienteException(item.getCodigo());
             }
             quantidadeReservada.put(item.getCodigo(), totalSolicitado);
         }
