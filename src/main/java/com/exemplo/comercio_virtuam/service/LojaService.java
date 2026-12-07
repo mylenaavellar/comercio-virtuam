@@ -31,8 +31,8 @@ public class LojaService {
 
     public Produto cadastrarProduto(Integer codigo, BigDecimal preco, TipoProduto tipo) {
         // Valida campos obrigatorios ausentes ou valores invalidos (400 Bad Request)
-        if (codigo == null || preco == null || preco.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new DadosInvalidosException("Codigo e preco sao obrigatorios e o preco deve ser maior que zero.");
+        if (codigo == null || preco == null || preco.compareTo(BigDecimal.ZERO) < 0) {
+            throw new DadosInvalidosException("Codigo e preco sao obrigatorios e o preco deve ser maior ou igual a zero.");
         }
         // Valida se ja existe produto com o mesmo codigo (409 Conflict)
         if (produtos.containsKey(codigo)) {
