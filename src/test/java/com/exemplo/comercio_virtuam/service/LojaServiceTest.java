@@ -15,6 +15,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.exemplo.comercio_virtuam.exception.EstoqueInsuficienteException;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import com.exemplo.comercio_virtuam.model.ProdutoDestaque;
+import com.exemplo.comercio_virtuam.model.TipoProduto;
 
 class LojaServiceTest {
 
@@ -179,7 +182,7 @@ class LojaServiceTest {
         assertEquals(15, lojaService.consultarEstoque(123));
     }
 
-     @Test
+    @Test
     @DisplayName("Venda: deve rejeitar venda com estoque insuficiente sem alterar o estoque de nenhum item")
     void vendaComEstoqueInsuficienteNaoDeveAlterarEstoqueDeNenhumItem() {
         lojaService.cadastrarProduto(123, new BigDecimal("59.90"));
@@ -199,5 +202,46 @@ class LojaServiceTest {
         assertEquals("Estoque insuficiente para o produto 456", ex.getMessage());
         assertEquals(10, lojaService.consultarEstoque(123));
         assertEquals(2, lojaService.consultarEstoque(456));
+    }
+
+    // =========================================================================
+    // 6. FUNCIONALIDADE 1 (v1.1) - PRODUTO DESTAQUE E TIPOS
+    // =========================================================================
+
+    @Test
+    @DisplayName("Cadastro sem informar tipo deve criar produto do tipo NORMAL")
+    void deveCadastrarProdutoNormalQuandoTipoNaoInformado() {
+        Produto produto = lojaService.cadastrarProduto(201, new BigDecimal("49.90"), null);
+
+        assertEquals(TipoProduto.NORMAL, produto.getTipo());
+        assertEquals(0, produto.getEstoque());
+    }
+
+    @Test
+    @DisplayName("Produto Destaque: ao ser cadastrado deve iniciar com 10 pontos de popularidade")
+    void deveCadastrarProdutoDestaqueComDezPontos() {
+        Produto produto = lojaService.cadastrarProduto(202, new BigDecimal("99.90"), TipoProduto.DESTAQUE);
+
+        ProdutoDestaque destaque = assertInstanceOf(ProdutoDestaque.class, produto);
+        assertEquals(TipoProduto.DESTAQUE, destaque.getTipo());
+        assertEquals(10, destaque.getPontuacao());
+        assertEquals(0, destaque.getEstoque());
+    }
+
+    @Test
+    @DisplayName("Produto Destaque: a cada venda ganha 1 ponto para cada 10 unidades vendidas (54 unidades = +5 pontos)")
+    void deveAtualizarPontuacaoDoProdutoDestaqueNaVenda() {
+        Produto produto = lojaService.cadastrarProduto(203, new BigDecimal("10.00"), TipoProduto.DESTAQUE);
+        ProdutoDestaque destaque = assertInstanceOf(ProdutoDestaque.class, produto);
+        lojaService.entradaEstoque(203, 100);
+
+        // Venda de 54 unidades => +5 pontos (10 + 5 = 15)
+        lojaService.realizarVenda(List.of(new ItemVendaRequest(203, 54)));
+        assertEquals(15, destaque.getPontuacao());
+        assertEquals(46, lojaService.consultarEstoque(203));
+
+        // Venda de 9 unidades => +0 pontos (continua 15)
+        lojaService.realizarVenda(List.of(new ItemVendaRequest(203, 9)));
+        assertEquals(15, destaque.getPontuacao());
     }
 }

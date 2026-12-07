@@ -29,7 +29,11 @@ public class LojaController {
 
     @PostMapping("/produto")
     public ResponseEntity<Produto> cadastrarProduto(@RequestBody Produto requisicao) {
-        Produto produtoCriado = lojaService.cadastrarProduto(requisicao.getCodigo(), requisicao.getPreco());
+        Produto produtoCriado = lojaService.cadastrarProduto(
+                requisicao.getCodigo(),
+                requisicao.getPreco(),
+                requisicao.getTipo()
+        );
         return ResponseEntity.status(HttpStatus.CREATED).body(produtoCriado);
     }
 
