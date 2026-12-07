@@ -3,21 +3,22 @@ package com.exemplo.comercio_virtuam.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-
-import com.exemplo.comercio_virtuam.exception.ProdutoExistenteException;
-import com.exemplo.comercio_virtuam.exception.ProdutoNaoEncontradoException;
-import com.exemplo.comercio_virtuam.model.ItemVendaRequest;
-import com.exemplo.comercio_virtuam.model.Produto;
-import com.exemplo.comercio_virtuam.model.VendaResponse;
-import java.math.BigDecimal;
-import java.util.List;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import java.math.BigDecimal;
+import java.util.List;
+
+import com.exemplo.comercio_virtuam.exception.ProdutoExistenteException;
+import com.exemplo.comercio_virtuam.exception.ProdutoNaoEncontradoException;
 import com.exemplo.comercio_virtuam.exception.EstoqueInsuficienteException;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import com.exemplo.comercio_virtuam.model.ItemVendaRequest;
+import com.exemplo.comercio_virtuam.model.Produto;
+import com.exemplo.comercio_virtuam.model.VendaResponse;
 import com.exemplo.comercio_virtuam.model.ProdutoDestaque;
 import com.exemplo.comercio_virtuam.model.TipoProduto;
+import com.exemplo.comercio_virtuam.model.ProdutoImportado;
 
 class LojaServiceTest {
 
@@ -243,5 +244,42 @@ class LojaServiceTest {
         // Venda de 9 unidades => +0 pontos (continua 15)
         lojaService.realizarVenda(List.of(new ItemVendaRequest(203, 9)));
         assertEquals(15, destaque.getPontuacao());
+    }
+
+    // =========================================================================
+    // 7. FUNCIONALIDADE 2 (v1.1) - PRODUTO IMPORTADO E REAJUSTE DE PRECO
+    // =========================================================================
+
+    @Test
+    @DisplayName("Produto Importado: deve cadastrar corretamente com tipo IMPORTADO e estoque zero")
+    void deveCadastrarProdutoImportado() {
+        Produto produto = lojaService.cadastrarProduto(301, new BigDecimal("200.00"), TipoProduto.IMPORTADO);
+
+        ProdutoImportado importado = assertInstanceOf(ProdutoImportado.class, produto);
+        assertEquals(TipoProduto.IMPORTADO, importado.getTipo());
+        assertEquals(0, new BigDecimal("200.00").compareTo(importado.getPreco()));
+        assertEquals(0, importado.getEstoque());
+    }
+
+    @Test
+    @DisplayName("Produto Importado: reajuste percentual deve ser aplicado apenas nos produtos importados")
+    void deveReajustarPrecoApenasDosProdutosImportados() {
+        Produto normal = lojaService.cadastrarProduto(301, new BigDecimal("100.00"), TipoProduto.NORMAL);
+        Produto destaque = lojaService.cadastrarProduto(302, new BigDecimal("150.00"), TipoProduto.DESTAQUE);
+        Produto importado1 = lojaService.cadastrarProduto(303, new BigDecimal("200.00"), TipoProduto.IMPORTADO);
+        Produto importado2 = lojaService.cadastrarProduto(304, new BigDecimal("300.00"), TipoProduto.IMPORTADO);
+
+        List<ProdutoImportado> reajustados = lojaService.reajustarPrecosImportados(new BigDecimal("10.5"));
+
+        // Apenas os 2 produtos importados devem estar na lista retornada
+        assertEquals(2, reajustados.size());
+
+        // Precos dos importados reajustados em 10,5%: 200 -> 221.00 e 300 -> 331.50
+        assertEquals(0, new BigDecimal("221.00").compareTo(importado1.getPreco()));
+        assertEquals(0, new BigDecimal("331.50").compareTo(importado2.getPreco()));
+
+        // Precos dos produtos NORMAL e DESTAQUE nao devem ter sido alterados
+        assertEquals(0, new BigDecimal("100.00").compareTo(normal.getPreco()));
+        assertEquals(0, new BigDecimal("150.00").compareTo(destaque.getPreco()));
     }
 }

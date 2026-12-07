@@ -6,6 +6,9 @@ import com.exemplo.comercio_virtuam.model.VendaRequest;
 import com.exemplo.comercio_virtuam.model.VendaResponse;
 import com.exemplo.comercio_virtuam.service.LojaService;
 import com.exemplo.comercio_virtuam.model.EstoqueResponse;
+import com.exemplo.comercio_virtuam.model.ProdutoImportado;
+import com.exemplo.comercio_virtuam.model.ReajusteRequest;
+import java.util.List;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,6 +19,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
 
 @RestController
 @RequestMapping("/loja")
@@ -63,5 +67,14 @@ public class LojaController {
     public ResponseEntity<VendaResponse> realizarVenda(@RequestBody(required = false) VendaRequest requisicao) {
         VendaResponse resposta = lojaService.realizarVenda(requisicao != null ? requisicao.getItens() : null);
         return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
+    }
+
+    @PutMapping("/produto/reajuste")
+    public ResponseEntity<List<ProdutoImportado>> reajustarImportados(
+            @RequestBody(required = false) ReajusteRequest requisicao) {
+        List<ProdutoImportado> atualizados = lojaService.reajustarPrecosImportados(
+                requisicao != null ? requisicao.getTaxa() : null
+        );
+        return ResponseEntity.ok(atualizados);
     }
 }

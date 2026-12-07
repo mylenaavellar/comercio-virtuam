@@ -10,6 +10,7 @@ import com.exemplo.comercio_virtuam.model.VendaResponse;
 import com.exemplo.comercio_virtuam.exception.EstoqueInsuficienteException;
 import com.exemplo.comercio_virtuam.model.ProdutoDestaque;
 import com.exemplo.comercio_virtuam.model.TipoProduto;
+import com.exemplo.comercio_virtuam.model.ProdutoImportado;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -42,6 +43,8 @@ public class LojaService {
         Produto novoProduto;
         if (tipoEfetivo == TipoProduto.DESTAQUE) {
             novoProduto = new ProdutoDestaque(codigo, preco);
+        } else if (tipoEfetivo == TipoProduto.IMPORTADO) {
+         novoProduto = new ProdutoImportado(codigo, preco);
         } else {
             novoProduto = new Produto(codigo, preco, tipoEfetivo);
         }
@@ -140,4 +143,18 @@ public class LojaService {
         
         return new VendaResponse(totalVenda, itensResponse);
     }
+
+    public List<ProdutoImportado> reajustarPrecosImportados(BigDecimal taxa) {
+    if (taxa == null) {
+        throw new DadosInvalidosException("A taxa percentual de reajuste e obrigatoria.");
+    }
+    List<ProdutoImportado> importadosAtualizados = new ArrayList<>();
+    for (Produto produto : produtos.values()) {
+        if (produto instanceof ProdutoImportado produtoImportado) {
+            produtoImportado.reajustarPreco(taxa);
+            importadosAtualizados.add(produtoImportado);
+        }
+    }
+    return importadosAtualizados;
+ }
 }
