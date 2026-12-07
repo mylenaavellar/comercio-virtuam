@@ -15,4 +15,11 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.CONFLICT)
                 .body(Map.of("erro", ex.getMessage()));
     }
+
+    @ExceptionHandler(DadosInvalidosException.class)
+    public ResponseEntity<Map<String, String>> handleDadosInvalidos(DadosInvalidosException ex) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("erro", ex.getMessage()));
+    }
 }
