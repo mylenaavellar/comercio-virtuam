@@ -181,6 +181,25 @@ class LojaServiceTest {
     }
 
     @Test
+    @DisplayName("Venda: produto repetido na lista cuja soma excede o estoque deve falhar com 409 sem alterar estoque")
+    void vendaComProdutoRepetidoExcedendoEstoqueDeveRejeitarSemAlterarSaldo() {
+        lojaService.cadastrarProduto(123, new BigDecimal("59.90"));
+        lojaService.entradaEstoque(123, 8);
+
+        List<ItemVendaRequest> itens = List.of(
+            new ItemVendaRequest(123, 5),
+            new ItemVendaRequest(123, 5) // Soma = 10 > estoque 8
+        );
+
+        EstoqueInsuficienteException ex = assertThrows(EstoqueInsuficienteException.class, () -> {
+            lojaService.realizarVenda(itens);
+        });
+
+        assertEquals("Estoque insuficiente para o produto 123", ex.getMessage());
+        assertEquals(8, lojaService.consultarEstoque(123));
+    }
+
+    @Test
     @DisplayName("Venda: deve rejeitar venda com estoque insuficiente sem alterar o estoque de nenhum item")
     void vendaComEstoqueInsuficienteNaoDeveAlterarEstoqueDeNenhumItem() {
         lojaService.cadastrarProduto(123, new BigDecimal("59.90"));
