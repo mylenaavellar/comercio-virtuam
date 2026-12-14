@@ -36,7 +36,8 @@ public class LojaController {
         Produto produtoCriado = lojaService.cadastrarProduto(
                 requisicao.getCodigo(),
                 requisicao.getPreco(),
-                requisicao.getTipo()
+                requisicao.getTipo(),
+                requisicao.getEstoque()
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(produtoCriado);
     }
