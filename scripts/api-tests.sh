@@ -94,4 +94,20 @@ CODE=$(echo "$RESP" | tail -n1)
 assert_status "POST /loja/venda" 201 "$CODE" "$BODY"
 assert_contains "POST /loja/venda" '"total":189.70' "$BODY"
 
+# 6. Hotfix: Venda com mesmo produto repetido excedendo estoque (produto 123 esta com estoque 8)
+RESP=$(curl -s -w "\n%{http_code}" -X POST "$BASE_URL/loja/venda" \
+  -H "Content-Type: application/json" \
+  -d '{"itens": [{"codigo": 123, "quantidade": 5}, {"codigo": 123, "quantidade": 5}]}')
+BODY=$(echo "$RESP" | sed '$d')
+CODE=$(echo "$RESP" | tail -n1)
+assert_status "POST /loja/venda (produto repetido excedendo estoque)" 409 "$CODE" "$BODY"
+assert_contains "POST /loja/venda (produto repetido excedendo estoque)" 'Estoque insuficiente para o produto 123' "$BODY"
+
+# Confirma que o estoque do produto 123 nao foi alterado (continua 8)
+RESP=$(curl -s -w "\n%{http_code}" "$BASE_URL/loja/produto/123/estoque")
+BODY=$(echo "$RESP" | sed '$d')
+CODE=$(echo "$RESP" | tail -n1)
+assert_status "GET /loja/produto/123/estoque (apos rejeicao hotfix)" 200 "$CODE" "$BODY"
+assert_contains "GET /loja/produto/123/estoque (apos rejeicao hotfix)" '"estoque":8' "$BODY"
+
 echo "=== Todos os testes de API REST passaram com sucesso! ==="
