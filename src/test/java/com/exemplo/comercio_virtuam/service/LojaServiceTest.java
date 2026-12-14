@@ -378,4 +378,40 @@ class LojaServiceTest {
         assertEquals(10, lojaService.consultarEstoque(504));
         assertEquals(10, lojaService.consultarEstoque(505));
     }
+
+    // =========================================================================
+    // 9. NOVA FUNCIONALIDADE (v1.1) - ESTOQUE INICIAL NO CADASTRO
+    // =========================================================================
+
+    @Test
+    @DisplayName("Cadastro com estoque inicial: deve cadastrar produto com a quantidade inicial informada")
+    void deveCadastrarProdutoComEstoqueInicialInformado() {
+        Produto normal = lojaService.cadastrarProduto(700, new BigDecimal("59.90"), TipoProduto.NORMAL, 20);
+        Produto destaque = lojaService.cadastrarProduto(701, new BigDecimal("89.90"), TipoProduto.DESTAQUE, 15);
+        Produto importado = lojaService.cadastrarProduto(702, new BigDecimal("199.90"), TipoProduto.IMPORTADO, 5);
+
+        assertEquals(20, normal.getEstoque());
+        assertEquals(15, destaque.getEstoque());
+        assertEquals(5, importado.getEstoque());
+    }
+
+    @Test
+    @DisplayName("Cadastro sem estoque inicial (null): deve manter estoque inicial igual a zero")
+    void deveCadastrarComEstoqueZeroQuandoEstoqueNaoInformado() {
+        Produto produto = lojaService.cadastrarProduto(703, new BigDecimal("49.90"), TipoProduto.NORMAL, null);
+
+        assertEquals(0, produto.getEstoque());
+    }
+
+    @Test
+    @DisplayName("Cadastro com estoque inicial negativo: deve rejeitar com erro 400 sem cadastrar produto")
+    void deveRejeitarCadastroComEstoqueInicialNegativo() {
+        assertThrows(DadosInvalidosException.class, () -> {
+            lojaService.cadastrarProduto(704, new BigDecimal("59.90"), TipoProduto.NORMAL, -5);
+        });
+
+        assertThrows(ProdutoNaoEncontradoException.class, () -> {
+            lojaService.consultarEstoque(704);
+        });
+    }
 }

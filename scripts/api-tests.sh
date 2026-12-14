@@ -110,4 +110,21 @@ CODE=$(echo "$RESP" | tail -n1)
 assert_status "GET /loja/produto/123/estoque (apos rejeicao hotfix)" 200 "$CODE" "$BODY"
 assert_contains "GET /loja/produto/123/estoque (apos rejeicao hotfix)" '"estoque":8' "$BODY"
 
+# 7. Nova funcionalidade (v1.1): Cadastro com estoque inicial opcional
+RESP=$(curl -s -w "\n%{http_code}" -X POST "$BASE_URL/loja/produto" \
+  -H "Content-Type: application/json" \
+  -d '{"codigo": 700, "preco": 59.90, "tipo": "NORMAL", "estoque": 20}')
+BODY=$(echo "$RESP" | sed '$d')
+CODE=$(echo "$RESP" | tail -n1)
+assert_status "POST /loja/produto (com estoque inicial 20)" 201 "$CODE" "$BODY"
+assert_contains "POST /loja/produto (com estoque inicial 20)" '"estoque":20' "$BODY"
+
+# Estoque inicial negativo deve retornar 400 Bad Request
+RESP=$(curl -s -w "\n%{http_code}" -X POST "$BASE_URL/loja/produto" \
+  -H "Content-Type: application/json" \
+  -d '{"codigo": 701, "preco": 59.90, "tipo": "NORMAL", "estoque": -5}')
+BODY=$(echo "$RESP" | sed '$d')
+CODE=$(echo "$RESP" | tail -n1)
+assert_status "POST /loja/produto (estoque inicial negativo)" 400 "$CODE" "$BODY"
+
 echo "=== Todos os testes de API REST passaram com sucesso! ==="

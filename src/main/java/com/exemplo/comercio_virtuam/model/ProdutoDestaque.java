@@ -21,6 +21,11 @@ public class ProdutoDestaque extends Produto {
         this.pontuacao = 10;
     }
 
+    public ProdutoDestaque(Integer codigo, BigDecimal preco, Integer estoque) {
+        super(codigo, preco, estoque, TipoProduto.DESTAQUE);
+        this.pontuacao = 10;
+    }
+
     public void adicionarPontuacaoVenda(int quantidadeVendida) {
         if (quantidadeVendida > 0) {
             this.pontuacao += quantidadeVendida / 10;

@@ -1,7 +1,6 @@
 package com.exemplo.comercio_virtuam.model;
 
 import java.math.BigDecimal;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -9,7 +8,6 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class Produto {
 
     private Integer codigo;
@@ -18,13 +16,17 @@ public class Produto {
     private TipoProduto tipo;
 
     public Produto(Integer codigo, BigDecimal preco) {
-        this(codigo, preco, TipoProduto.NORMAL);
+        this(codigo, preco, 0, TipoProduto.NORMAL);
     }
 
     public Produto(Integer codigo, BigDecimal preco, TipoProduto tipo) {
+        this(codigo, preco, 0, tipo);
+    }
+
+    public Produto(Integer codigo, BigDecimal preco, Integer estoque, TipoProduto tipo) {
         this.codigo = codigo;
         this.preco = preco;
-        this.estoque = 0;
+        this.estoque = (estoque != null) ? estoque : 0;
         this.tipo = (tipo != null) ? tipo : TipoProduto.NORMAL;
     }
 }

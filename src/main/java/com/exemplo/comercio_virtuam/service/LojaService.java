@@ -26,27 +26,36 @@ public class LojaService {
     private final Map<Integer, Produto> produtos = new HashMap<>();
 
     public Produto cadastrarProduto(Integer codigo, BigDecimal preco) {
-        return cadastrarProduto(codigo, preco, TipoProduto.NORMAL);
+        return cadastrarProduto(codigo, preco, TipoProduto.NORMAL, 0);
     }
 
     public Produto cadastrarProduto(Integer codigo, BigDecimal preco, TipoProduto tipo) {
-        // Valida campos obrigatorios ausentes ou valores invalidos (400 Bad Request)
+        return cadastrarProduto(codigo, preco, tipo, 0);
+    }
+
+    public Produto cadastrarProduto(Integer codigo, BigDecimal preco, TipoProduto tipo, Integer estoque) {
+        // Valida campos obrigatorios ausentes, preco negativo ou estoque inicial negativo (400 Bad Request)
         if (codigo == null || preco == null || preco.compareTo(BigDecimal.ZERO) < 0) {
             throw new DadosInvalidosException("Codigo e preco sao obrigatorios e o preco deve ser maior ou igual a zero.");
+        }
+        if (estoque != null && estoque < 0) {
+            throw new DadosInvalidosException("O estoque inicial nao pode ser negativo.");
         }
         // Valida se ja existe produto com o mesmo codigo (409 Conflict)
         if (produtos.containsKey(codigo)) {
             throw new ProdutoExistenteException("Ja existe um produto com o codigo: " + codigo);
         }
+
+        int estoqueEfetivo = (estoque != null) ? estoque : 0;
         TipoProduto tipoEfetivo = (tipo != null) ? tipo : TipoProduto.NORMAL;
 
         Produto novoProduto;
         if (tipoEfetivo == TipoProduto.DESTAQUE) {
-            novoProduto = new ProdutoDestaque(codigo, preco);
+            novoProduto = new ProdutoDestaque(codigo, preco, estoqueEfetivo);
         } else if (tipoEfetivo == TipoProduto.IMPORTADO) {
-         novoProduto = new ProdutoImportado(codigo, preco);
+            novoProduto = new ProdutoImportado(codigo, preco, estoqueEfetivo);
         } else {
-            novoProduto = new Produto(codigo, preco, tipoEfetivo);
+            novoProduto = new Produto(codigo, preco, estoqueEfetivo, tipoEfetivo);
         }
 
         produtos.put(codigo, novoProduto);
