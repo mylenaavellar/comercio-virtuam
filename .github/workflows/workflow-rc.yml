@@ -1,0 +1,58 @@
+name: "Workflow 4 - Validacao de Release Candidate"
+
+on:
+  push:
+    tags:
+      - "rc-*.*.*"
+
+jobs:
+  validar-rc:
+    name: "Validar RC (Build, Testes e Qualidade)"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout completo do repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verificar se a tag aponta para uma branch release/**
+        run: |
+          git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+          echo "Branches remotas que contem o commit ${GITHUB_SHA}:"
+          git branch -r --contains "${GITHUB_SHA}"
+          if ! git branch -r --contains "${GITHUB_SHA}" | grep -qE '^\s*origin/release/'; then
+            echo "::error::A tag ${GITHUB_REF_NAME} nao aponta para um commit de uma branch release/**!"
+            exit 1
+          fi
+          echo "Validacao OK: a tag ${GITHUB_REF_NAME} pertence a uma branch release/**."
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: "maven"
+
+      - name: Resolver as dependencias do projeto
+        run: mvn -B dependency:resolve
+
+      - name: Buildar o sistema (compilar codigo e testes)
+        run: mvn -B test-compile
+
+      - name: Executar os testes unitarios
+        run: mvn -B test
+
+      - name: Executar analise estatica de qualidade (Checkstyle)
+        run: |
+          mvn -B org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check \
+            -Dcheckstyle.config.location=google_checks.xml \
+            -Dcheckstyle.consoleOutput=true \
+            -Dcheckstyle.failOnViolation=false \
+            > "quality-${GITHUB_REF_NAME}.txt" 2>&1 || true
+
+      - name: Publicar artefato de qualidade
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-${{ github.ref_name }}.txt
+          path: quality-${{ github.ref_name }}.txt

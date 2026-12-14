@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtuam ERP — Gestão de Estoque & PDV</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --border-focus: #6366f1;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --primary-soft: #eef2ff;
+            --success: #10b981;
+            --success-soft: #ecfdf5;
+            --warning: #f59e0b;
+            --warning-soft: #fffbeb;
+            --danger: #ef4444;
+            --danger-soft: #fef2f2;
+            --radius: 12px;
+            --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        body { background-color: var(--bg); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* Top Navigation Bar */
+        .navbar {
+            background: var(--surface); border-bottom: 1px solid var(--border);
+            padding: 0.9rem 2rem; display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 30;
+        }
+        .brand { display: flex; align-items: center; gap: 0.75rem; }
+        .brand-logo {
+            width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: #fff; font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+        }
+        .brand-title { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.02em; }
+        .brand-sub { font-size: 0.78rem; color: var(--text-muted); }
+        .status-indicator {
+            display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; font-weight: 500;
+            color: var(--text-muted); background: var(--bg); padding: 0.45rem 0.85rem;
+            border-radius: 999px; border: 1px solid var(--border);
+        }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2); }
+
+        /* Main Container */
+        .container { max-width: 1360px; width: 100%; margin: 0 auto; padding: 1.75rem 2rem; flex: 1; }
+
+        /* KPI Strip */
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-bottom: 1.75rem; }
+        @media (max-width: 980px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+        .kpi-card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+            padding: 1.25rem; box-shadow: var(--shadow);
+        }
+        .kpi-label { font-size: 0.8rem; font-weight: 500; color: var(--text-muted); margin-bottom: 0.4rem; }
+        .kpi-value { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text-main); }
+
+        /* Workspace Layout */
+        .workspace { display: grid; grid-template-columns: 1.65fr 1fr; gap: 1.5rem; align-items: start; }
+        @media (max-width: 1080px) { .workspace { grid-template-columns: 1fr; } }
+
+        .panel {
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+            box-shadow: var(--shadow); overflow: hidden; margin-bottom: 1.5rem;
+        }
+        .panel-header {
+            padding: 1.15rem 1.5rem; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .panel-title { font-size: 0.98rem; font-weight: 600; }
+        .panel-subtitle { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem; }
+        .panel-body { padding: 1.5rem; }
+
+        /* Tabs for Operations */
+        .tabs {
+            display: flex; gap: 0.4rem; background: var(--bg); padding: 0.35rem;
+            border-radius: 10px; border: 1px solid var(--border); margin-bottom: 1.25rem;
+        }
+        .tab-btn {
+            flex: 1; background: transparent; border: none; padding: 0.55rem 0.75rem;
+            border-radius: 7px; font-size: 0.83rem; font-weight: 600; color: var(--text-muted);
+            cursor: pointer; transition: 0.15s;
+        }
+        .tab-btn.active { background: var(--surface); color: var(--text-main); box-shadow: var(--shadow); }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+
+        /* Forms */
+        .form-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.85rem; align-items: end; }
+        .form-row-2 { display: grid; grid-template-columns: 1fr auto; gap: 0.85rem; align-items: end; }
+        @media (max-width: 640px) { .form-row, .form-row-2 { grid-template-columns: 1fr; } }
+        label { display: block; font-size: 0.8rem; font-weight: 500; color: var(--text-main); margin-bottom: 0.4rem; }
+        input {
+            width: 100%; padding: 0.65rem 0.85rem; border: 1px solid var(--border);
+            border-radius: 8px; font-size: 0.9rem; color: var(--text-main); background: #fff;
+            outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        input:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12); }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+            padding: 0.65rem 1.15rem; border-radius: 8px; font-size: 0.88rem; font-weight: 600;
+            border: 1px solid transparent; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+        }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover { background: #059669; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-secondary { background: #fff; border-color: var(--border); color: var(--text-main); }
+        .btn-secondary:hover { background: var(--bg); }
+        .btn-sm { padding: 0.35rem 0.65rem; font-size: 0.78rem; border-radius: 6px; }
+
+        /* Table */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th {
+            font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+            color: var(--text-muted); padding: 0.85rem 1.25rem; background: var(--bg);
+            border-bottom: 1px solid var(--border);
+        }
+        td { padding: 0.95rem 1.25rem; border-bottom: 1px solid var(--border); font-size: 0.88rem; vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fcfcfd; }
+
+        .badge {
+            display: inline-flex; align-items: center; padding: 0.22rem 0.6rem; border-radius: 999px;
+            font-size: 0.75rem; font-weight: 600;
+        }
+        .badge-ok { background: var(--success-soft); color: #047857; }
+        .badge-low { background: var(--warning-soft); color: #b45309; }
+        .badge-zero { background: var(--danger-soft); color: #b91c1c; }
+
+        /* POS / Checkout Panel */
+        .cart-items {
+            border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+            min-height: 180px; max-height: 290px; overflow-y: auto; margin: 1rem 0;
+        }
+        .cart-empty {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 180px; color: var(--text-muted); font-size: 0.86rem; text-align: center; padding: 1rem;
+        }
+        .cart-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.8rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border);
+        }
+        .cart-row:last-child { border-bottom: none; }
+        .cart-row-title { font-weight: 600; font-size: 0.88rem; }
+        .cart-row-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.15rem; }
+
+        .summary-box {
+            background: var(--bg); border-radius: 10px; padding: 1rem; margin-bottom: 1rem;
+            border: 1px solid var(--border);
+        }
+        .summary-line { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem; }
+        .summary-total {
+            display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 700;
+            color: var(--text-main); padding-top: 0.6rem; border-top: 1px dashed var(--border);
+        }
+
+        /* Receipt Card */
+        .receipt-box {
+            display: none; margin-top: 1.25rem; background: var(--success-soft);
+            border: 1px solid #a7f3d0; border-radius: 10px; padding: 1.1rem;
+        }
+        .receipt-header {
+            display: flex; justify-content: space-between; align-items: center;
+            font-weight: 700; color: #065f46; font-size: 0.9rem; margin-bottom: 0.65rem;
+        }
+        .receipt-item {
+            display: flex; justify-content: space-between; font-size: 0.82rem;
+            color: #047857; padding: 0.25rem 0; border-bottom: 1px dashed rgba(4, 120, 87, 0.2);
+        }
+        .receipt-total {
+            display: flex; justify-content: space-between; font-weight: 700;
+            color: #065f46; font-size: 0.95rem; margin-top: 0.6rem;
+        }
+
+        /* Toast Notifications */
+        #toast-container {
+            position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 100;
+            display: flex; flex-direction: column; gap: 0.6rem; max-width: 380px;
+        }
+        .toast {
+            background: var(--surface); border-left: 4px solid var(--primary);
+            padding: 0.9rem 1.1rem; border-radius: 10px; box-shadow: var(--shadow-lg);
+            border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+            animation: slideIn 0.2s ease-out;
+        }
+        .toast.success { border-left-color: var(--success); }
+        .toast.error { border-left-color: var(--danger); }
+        .toast-title { font-weight: 600; font-size: 0.86rem; margin-bottom: 0.2rem; display: flex; justify-content: space-between; gap: 1rem; }
+        .toast-msg { font-size: 0.8rem; color: var(--text-muted); }
+        @keyframes slideIn { from { transform: translateY(15px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="brand">
+        <div class="brand-logo">V</div>
+        <div>
+            <div class="brand-title">Virtuam Commerce</div>
+            <div class="brand-sub">Sistema de Controle de Estoque e Frente de Caixa</div>
+        </div>
+    </div>
+    <div class="status-indicator">
+        <span class="dot"></span>
+        <span>API Conectada</span>
+    </div>
+</nav>
+
+<main class="container">
+    <!-- KPIs -->
+    <section class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Produtos Monitorados</div>
+            <div class="kpi-value" id="kpi-produtos">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Unidades em Estoque</div>
+            <div class="kpi-value" id="kpi-estoque">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Vendas Concluídas</div>
+            <div class="kpi-value" id="kpi-vendas">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Faturamento da Sessão</div>
+            <div class="kpi-value" id="kpi-faturamento">R$ 0,00</div>
+        </div>
+    </section>
+
+    <div class="workspace">
+        <!-- Coluna Esquerda: Operações de Produto, Movimentação e Catálogo -->
+        <div>
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <div class="panel-title">Operações de Catálogo & Estoque</div>
+                        <div class="panel-subtitle">Cadastre novos itens, consulte saldos ou registre movimentações</div>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <div class="tabs">
+                        <button class="tab-btn active" onclick="trocarAba('cadastro', this)">Novo Produto</button>
+                        <button class="tab-btn" onclick="trocarAba('entrada', this)">Entrada (Reposição)</button>
+                        <button class="tab-btn" onclick="trocarAba('saida', this)">Saída (Baixa/Ajuste)</button>
+                        <button class="tab-btn" onclick="trocarAba('consulta', this)">Consultar Saldo</button>
+                    </div>
+
+                    <!-- Aba 1: Cadastrar Produto -->
+                    <div id="tab-cadastro" class="tab-pane active">
+                        <div class="form-row">
+                            <div>
+                                <label>Código do Produto (SKU)</label>
+                                <input type="number" id="cad-codigo" placeholder="Ex: 101">
+                            </div>
+                            <div>
+                                <label>Preço de Venda (R$)</label>
+                                <input type="number" step="0.01" id="cad-preco" placeholder="Ex: 59.90">
+                            </div>
+                            <button class="btn btn-primary" onclick="cadastrarProduto()">+ Cadastrar Produto</button>
+                        </div>
+                    </div>
+
+                    <!-- Aba 2: Entrada de Estoque -->
+                    <div id="tab-entrada" class="tab-pane">
+                        <div class="form-row">
+                            <div>
+                                <label>Código do Produto</label>
+                                <input type="number" id="ent-codigo" placeholder="Ex: 101">
+                            </div>
+                            <div>
+                                <label>Quantidade de Entrada</label>
+                                <input type="number" id="ent-qtd" placeholder="Ex: 20">
+                            </div>
+                            <button class="btn btn-success" onclick="movimentarEstoque('entrada')">Confirmar Entrada</button>
+                        </div>
+                    </div>
+
+                    <!-- Aba 3: Saída de Estoque -->
+                    <div id="tab-saida" class="tab-pane">
+                        <div class="form-row">
+                            <div>
+                                <label>Código do Produto</label>
+                                <input type="number" id="sai-codigo" placeholder="Ex: 101">
+                            </div>
+                            <div>
+                                <label>Quantidade de Baixa</label>
+                                <input type="number" id="sai-qtd" placeholder="Ex: 5">
+                            </div>
+                            <button class="btn btn-danger" onclick="movimentarEstoque('saida')">Confirmar Baixa</button>
+                        </div>
+                    </div>
+
+                    <!-- Aba 4: Consultar Estoque -->
+                    <div id="tab-consulta" class="tab-pane">
+                        <div class="form-row-2">
+                            <div>
+                                <label>Código do Produto para Consulta</label>
+                                <input type="number" id="cons-codigo" placeholder="Digite o código para sincronizar com o servidor">
+                            </div>
+                            <button class="btn btn-secondary" onclick="consultarEstoque()">Buscar Estoque</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabela de Produtos -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <div class="panel-title">Inventário em Tempo Real</div>
+                        <div class="panel-subtitle">Produtos cadastrados ou consultados nesta sessão</div>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Preço Unit.</th>
+                                <th>Saldo em Estoque</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Ações Rápidas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-produtos">
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2.5rem 1rem;">
+                                    Nenhum produto listado ainda. Cadastre um produto acima ou consulte um código existente.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Coluna Direita: PDV / Frente de Caixa -->
+        <div>
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <div class="panel-title">Frente de Caixa (PDV)</div>
+                        <div class="panel-subtitle">Adicione itens ao pedido para processar a venda</div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="limparCarrinho()">Limpar</button>
+                </div>
+                <div class="panel-body">
+                    <div class="form-row" style="grid-template-columns: 1fr 1fr auto;">
+                        <div>
+                            <label>Código</label>
+                            <input type="number" id="venda-codigo" placeholder="Ex: 101">
+                        </div>
+                        <div>
+                            <label>Qtd.</label>
+                            <input type="number" id="venda-qtd" placeholder="Ex: 2">
+                        </div>
+                        <button class="btn btn-secondary" onclick="adicionarAoCarrinho()">Adicionar</button>
+                    </div>
+
+                    <div class="cart-items" id="cart-container">
+                        <div class="cart-empty">
+                            Seu pedido está vazio.<br>Adicione produtos pelo código ou clique em "Vender" na tabela ao lado.
+                        </div>
+                    </div>
+
+                    <div class="summary-box">
+                        <div class="summary-line">
+                            <span>Itens no pedido</span>
+                            <span id="resumo-qtd">0 un.</span>
+                        </div>
+                        <div class="summary-total">
+                            <span>Total Estimado</span>
+                            <span id="resumo-total">R$ 0,00</span>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" style="width: 100%; padding: 0.85rem;" onclick="finalizarVenda()">
+                        Finalizar Venda
+                    </button>
+
+                    <!-- Comprovante da Última Venda -->
+                    <div id="receipt-box" class="receipt-box">
+                        <div class="receipt-header">
+                            <span>✓ Comprovante de Venda</span>
+                            <span id="rec-status">201 Created</span>
+                        </div>
+                        <div id="rec-itens"></div>
+                        <div class="receipt-total">
+                            <span>Total Pago</span>
+                            <span id="rec-total">R$ 0,00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div id="toast-container"></div>
+
+<script>
+    // Estado local sincronizado com a API REST
+    const catalogo = new Map();
+    let carrinho = [];
+    let totalVendasRealizadas = 0;
+    let faturamentoAcumulado = 0;
+
+    function formatarMoeda(valor) {
+        if (valor === null || valor === undefined || isNaN(valor)) return "—";
+        return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function lerNumero(id) {
+        const raw = document.getElementById(id).value.trim();
+        if (raw === "") return null;
+        const num = Number(raw);
+        return isNaN(num) ? raw : num;
+    }
+
+    function trocarAba(nomeAba, btn) {
+        document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(`tab-${nomeAba}`).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function notificar(titulo, mensagem, tipo = 'success', statusHttp = '') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast ${tipo}`;
+        toast.innerHTML = `
+            <div class="toast-title">
+                <span>${titulo}</span>
+                ${statusHttp ? `<span style="font-size:0.74rem; color:var(--text-muted);">HTTP ${statusHttp}</span>` : ''}
+            </div>
+            <div class="toast-msg">${mensagem}</div>
+        `;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 4200);
+    }
+
+    function atualizarIndicadoresETabela() {
+        let somaEstoque = 0;
+        catalogo.forEach(p => { somaEstoque += (p.estoque || 0); });
+
+        document.getElementById('kpi-produtos').textContent = catalogo.size;
+        document.getElementById('kpi-estoque').textContent = somaEstoque;
+        document.getElementById('kpi-vendas').textContent = totalVendasRealizadas;
+        document.getElementById('kpi-faturamento').textContent = formatarMoeda(faturamentoAcumulado);
+
+        const tbody = document.getElementById('tabela-produtos');
+        if (catalogo.size === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2.5rem 1rem;">
+                        Nenhum produto listado ainda. Cadastre um produto acima ou consulte um código existente.
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        const linhas = [];
+        catalogo.forEach(prod => {
+            let statusBadge = '<span class="badge badge-ok">Em Estoque</span>';
+            if (prod.estoque === 0) statusBadge = '<span class="badge badge-zero">Esgotado</span>';
+            else if (prod.estoque <= 5) statusBadge = '<span class="badge badge-low">Estoque Baixo</span>';
+
+            linhas.push(`
+                <tr>
+                    <td><strong>#${prod.codigo}</strong></td>
+                    <td>${prod.preco !== undefined ? formatarMoeda(prod.preco) : '<span style="color:var(--text-muted)">—</span>'}</td>
+                    <td><strong>${prod.estoque}</strong> un.</td>
+                    <td>${statusBadge}</td>
+                    <td style="text-align: right;">
+                        <button class="btn btn-secondary btn-sm" onclick="preencherMovimentacao('entrada', ${prod.codigo})">+ Entrada</button>
+                        <button class="btn btn-secondary btn-sm" onclick="preencherMovimentacao('saida', ${prod.codigo})">- Baixa</button>
+                        <button class="btn btn-primary btn-sm" onclick="adicionarRapidoAoCarrinho(${prod.codigo})">Vender</button>
+                    </td>
+                </tr>
+            `);
+        });
+        tbody.innerHTML = linhas.join('');
+    }
+
+    function preencherMovimentacao(tipo, codigo) {
+        const botoes = document.querySelectorAll('.tab-btn');
+        if (tipo === 'entrada') {
+            trocarAba('entrada', botoes[1]);
+            document.getElementById('ent-codigo').value = codigo;
+            document.getElementById('ent-qtd').focus();
+        } else {
+            trocarAba('saida', botoes[2]);
+            document.getElementById('sai-codigo').value = codigo;
+            document.getElementById('sai-qtd').focus();
+        }
+    }
+
+    async function chamarApi(metodo, url, body = null) {
+        const opcoes = { method: metodo, headers: {} };
+        if (body !== null) {
+            opcoes.headers['Content-Type'] = 'application/json';
+            opcoes.body = JSON.stringify(body);
+        }
+        const resp = await fetch(url, opcoes);
+        const texto = await resp.text();
+        let dados = null;
+        if (texto) {
+            try { dados = JSON.parse(texto); } catch (e) { dados = texto; }
+        }
+        return { ok: resp.ok, status: resp.status, dados };
+    }
+
+    // 1. POST /loja/produto
+    async function cadastrarProduto() {
+        const codigo = lerNumero('cad-codigo');
+        const preco = lerNumero('cad-preco');
+
+        const res = await chamarApi('POST', '/loja/produto', { codigo, preco });
+        if (res.ok && res.dados) {
+            catalogo.set(res.dados.codigo, {
+                codigo: res.dados.codigo,
+                preco: res.dados.preco,
+                estoque: res.dados.estoque
+            });
+            document.getElementById('cad-codigo').value = '';
+            document.getElementById('cad-preco').value = '';
+            atualizarIndicadoresETabela();
+            notificar('Produto cadastrado!', `Produto #${res.dados.codigo} criado com estoque inicial 0.`, 'success', res.status);
+        } else {
+            const msg = res.status === 409
+                ? `Já existe um produto cadastrado com o código #${codigo}.`
+                : 'Verifique se o código é inteiro e o preço é maior que zero.';
+            notificar('Não foi possível cadastrar', msg, 'error', res.status);
+        }
+    }
+
+    // 2. GET /loja/produto/{codigo}/estoque
+    async function consultarEstoque() {
+        const codigoRaw = document.getElementById('cons-codigo').value.trim();
+        if (!codigoRaw) {
+            notificar('Campo obrigatório', 'Informe o código do produto para consultar.', 'error');
+            return;
+        }
+        const res = await chamarApi('GET', `/loja/produto/${codigoRaw}/estoque`);
+        if (res.ok && res.dados) {
+            const atual = catalogo.get(res.dados.codigo) || { codigo: res.dados.codigo };
+            atual.estoque = res.dados.estoque;
+            catalogo.set(res.dados.codigo, atual);
+            atualizarIndicadoresETabela();
+            notificar('Estoque sincronizado', `Produto #${res.dados.codigo} possui ${res.dados.estoque} un. em estoque.`, 'success', res.status);
+        } else {
+            const msg = res.status === 404
+                ? `O produto #${codigoRaw} não foi encontrado.`
+                : 'Código de produto inválido.';
+            notificar('Erro na consulta', msg, 'error', res.status);
+        }
+    }
+
+    // 3 e 4. PUT /loja/produto/{codigo}/entrada | saida
+    async function movimentarEstoque(tipo) {
+        const prefixo = tipo === 'entrada' ? 'ent' : 'sai';
+        const codigoRaw = document.getElementById(`${prefixo}-codigo`).value.trim();
+        const quantidade = lerNumero(`${prefixo}-qtd`);
+
+        if (!codigoRaw) {
+            notificar('Campo obrigatório', 'Informe o código do produto.', 'error');
+            return;
+        }
+
+        const res = await chamarApi('PUT', `/loja/produto/${codigoRaw}/${tipo}`, { quantidade });
+        if (res.ok && res.dados) {
+            const atual = catalogo.get(res.dados.codigo) || { codigo: res.dados.codigo };
+            atual.estoque = res.dados.estoque;
+            catalogo.set(res.dados.codigo, atual);
+            document.getElementById(`${prefixo}-qtd`).value = '';
+            atualizarIndicadoresETabela();
+            const acao = tipo === 'entrada' ? 'adicionadas ao' : 'subtraídas do';
+            notificar('Estoque atualizado!', `${quantidade} un. ${acao} produto #${res.dados.codigo}. Novo saldo: ${res.dados.estoque} un.`, 'success', res.status);
+        } else {
+            const msg = res.status === 404
+                ? `Produto #${codigoRaw} não existe no sistema.`
+                : 'Quantidade inválida ou saldo insuficiente em estoque.';
+            notificar('Operação recusada', msg, 'error', res.status);
+        }
+    }
+
+    // Carrinho / PDV
+    function adicionarRapidoAoCarrinho(codigo) {
+        const existente = carrinho.find(i => i.codigo === codigo);
+        if (existente) {
+            existente.quantidade += 1;
+        } else {
+            carrinho.push({ codigo, quantidade: 1 });
+        }
+        renderizarCarrinho();
+    }
+
+    function adicionarAoCarrinho() {
+        const codigo = lerNumero('venda-codigo');
+        const quantidade = lerNumero('venda-qtd');
+        if (codigo === null || quantidade === null) {
+            notificar('Atenção', 'Preencha o código e a quantidade do item.', 'error');
+            return;
+        }
+        carrinho.push({ codigo, quantidade });
+        document.getElementById('venda-codigo').value = '';
+        document.getElementById('venda-qtd').value = '';
+        renderizarCarrinho();
+    }
+
+    function removerDoCarrinho(index) {
+        carrinho.splice(index, 1);
+        renderizarCarrinho();
+    }
+
+    function limparCarrinho() {
+        carrinho = [];
+        renderizarCarrinho();
+    }
+
+    function renderizarCarrinho() {
+        const container = document.getElementById('cart-container');
+        if (carrinho.length === 0) {
+            container.innerHTML = `
+                <div class="cart-empty">
+                    Seu pedido está vazio.<br>Adicione produtos pelo código ou clique em "Vender" na tabela ao lado.
+                </div>`;
+            document.getElementById('resumo-qtd').textContent = '0 un.';
+            document.getElementById('resumo-total').textContent = 'R$ 0,00';
+            return;
+        }
+
+        let totalUnidades = 0;
+        let totalEstimado = 0;
+
+        container.innerHTML = carrinho.map((item, idx) => {
+            totalUnidades += Number(item.quantidade) || 0;
+            const prod = catalogo.get(item.codigo);
+            const precoUnit = prod && prod.preco ? prod.preco : null;
+            const subtotalEst = precoUnit ? precoUnit * item.quantidade : null;
+            if (subtotalEst) totalEstimado += subtotalEst;
+
+            return `
+                <div class="cart-row">
+                    <div>
+                        <div class="cart-row-title">Produto #${item.codigo}</div>
+                        <div class="cart-row-sub">Quantidade: ${item.quantidade} un. ${subtotalEst ? `• Subtotal: ${formatarMoeda(subtotalEst)}` : ''}</div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="removerDoCarrinho(${idx})">✕</button>
+                </div>
+            `;
+        }).join('');
+
+        document.getElementById('resumo-qtd').textContent = `${totalUnidades} un.`;
+        document.getElementById('resumo-total').textContent = totalEstimado > 0 ? formatarMoeda(totalEstimado) : 'Calculado ao finalizar';
+    }
+
+    // 5. POST /loja/venda
+    async function finalizarVenda() {
+        const res = await chamarApi('POST', '/loja/venda', { itens: carrinho });
+        if (res.ok && res.dados) {
+            totalVendasRealizadas += 1;
+            faturamentoAcumulado += Number(res.dados.total) || 0;
+
+            // Atualiza os estoques no catálogo local conforme retorno oficial da API
+            res.dados.itens.forEach(itemResp => {
+                const prod = catalogo.get(itemResp.codigo) || { codigo: itemResp.codigo };
+                prod.estoque = itemResp.estoque;
+                if (!prod.preco && itemResp.quantidade > 0) {
+                    prod.preco = itemResp.subtotal / itemResp.quantidade;
+                }
+                catalogo.set(itemResp.codigo, prod);
+            });
+
+            // Mostra comprovante
+            const recBox = document.getElementById('receipt-box');
+            recBox.style.display = 'block';
+            document.getElementById('rec-status').textContent = `HTTP ${res.status}`;
+            document.getElementById('rec-itens').innerHTML = res.dados.itens.map(i => `
+                <div class="receipt-item">
+                    <span>#${i.codigo} (${i.quantidade}x) — Restam ${i.estoque} un.</span>
+                    <strong>${formatarMoeda(i.subtotal)}</strong>
+                </div>
+            `).join('');
+            document.getElementById('rec-total').textContent = formatarMoeda(res.dados.total);
+
+            limparCarrinho();
+            atualizarIndicadoresETabela();
+            notificar('Venda concluída com sucesso!', `Total da venda: ${formatarMoeda(res.dados.total)}`, 'success', res.status);
+        } else {
+            const msg = res.status === 404
+                ? 'Um ou mais produtos do pedido não existem. Nenhum estoque foi alterado.'
+                : 'Pedido inválido ou estoque insuficiente. A venda atômica manteve os estoques intactos.';
+            notificar('Venda não realizada (Transação Atômica)', msg, 'error', res.status);
+        }
+    }
+</script>
+
+</body>
+</html>
