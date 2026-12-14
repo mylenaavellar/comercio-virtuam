@@ -28,13 +28,12 @@ assert_contains() {
 echo "=== Iniciando Testes de API REST contra $BASE_URL ==="
 
 # 1. Cadastrar Produto (POST /loja/produto)
-# ATENCAO: status esperado propositalmente errado (200 em vez de 201) para demonstrar falha no Workflow 5!
 RESP=$(curl -s -w "\n%{http_code}" -X POST "$BASE_URL/loja/produto" \
   -H "Content-Type: application/json" \
   -d '{"codigo": 123, "preco": 59.90}')
 BODY=$(echo "$RESP" | sed '$d')
 CODE=$(echo "$RESP" | tail -n1)
-assert_status "POST /loja/produto (criar 123)" 200 "$CODE" "$BODY"
+assert_status "POST /loja/produto (criar 123)" 201 "$CODE" "$BODY"
 assert_contains "POST /loja/produto (criar 123)" '"estoque":0' "$BODY"
 
 # Cadastrar segundo produto (456)
