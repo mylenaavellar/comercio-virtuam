@@ -1,0 +1,74 @@
+name: "Workflow 5 - Validacao de Producao"
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+jobs:
+  validacao-producao:
+    name: "Validar Producao (Unitarios, Docker e API)"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validar branch de origem (apenas release/* ou hotfix/*)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [[ "$HEAD_REF" != release/* && "$HEAD_REF" != hotfix/* ]]; then
+            echo "::error::PRs para a main so podem vir de branches release/* ou hotfix/* (origem: ${HEAD_REF})."
+            exit 1
+          fi
+          echo "Origem valida para producao: ${HEAD_REF}"
+
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: "maven"
+
+      - name: Resolver as dependencias do projeto
+        run: mvn -B dependency:resolve
+
+      - name: Buildar o sistema (compilar codigo e testes)
+        run: mvn -B test-compile
+
+      - name: Executar os testes unitarios
+        run: mvn -B test
+
+      - name: Construir imagem Docker da aplicacao
+        run: docker build -t comercio-virtuam:prod-test .
+
+      - name: Iniciar container Docker e aguardar API
+        run: |
+          docker run -d --name app-prod-test -p 8080:8080 comercio-virtuam:prod-test
+          echo "Aguardando API REST subir na porta 8080..."
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://localhost:8080/loja/produto/999999/estoque; then
+              echo "API REST pronta!"
+              break
+            fi
+            if [ "$i" -eq 30 ]; then
+              echo "::error::Timeout aguardando o container iniciar!"
+              docker logs app-prod-test
+              exit 1
+            fi
+            sleep 2
+          done
+
+      - name: Executar testes de API REST contra o container
+        run: |
+          sed -i 's/\r$//' scripts/api-tests.sh
+          bash scripts/api-tests.sh
+
+      - name: Encerrar container Docker
+        if: always()
+        run: docker rm -f app-prod-test || true
