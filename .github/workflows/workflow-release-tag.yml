@@ -1,0 +1,58 @@
+name: "Workflow 6 - Marcacao da Release"
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - closed
+
+permissions:
+  contents: write
+
+jobs:
+  marcar-release:
+    name: "Criar Tag de Release na Main"
+    if: github.event.pull_request.merged == true && (startsWith(github.event.pull_request.head.ref, 'release/') || startsWith(github.event.pull_request.head.ref, 'hotfix/'))
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do commit resultante do merge na main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+
+      - name: Calcular e publicar nova tag rel-X.Y.Z
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          git fetch --tags origin
+
+          LATEST_VERSION=$((git tag -l 'rel-*' | grep -E '^rel-[0-9]+\.[0-9]+\.[0-9]+$' || true) \
+            | sed 's/^rel-//' \
+            | sort -t. -k1,1n -k2,2n -k3,3n \
+            | tail -n 1)
+
+          if [ -z "$LATEST_VERSION" ]; then
+            NEW_TAG="rel-1.0.0"
+          else
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$LATEST_VERSION"
+            if [[ "$HEAD_REF" == release/* ]]; then
+              NEW_TAG="rel-${MAJOR}.$((MINOR + 1)).0"
+            elif [[ "$HEAD_REF" == hotfix/* ]]; then
+              NEW_TAG="rel-${MAJOR}.${MINOR}.$((PATCH + 1))"
+            else
+              echo "::error::Branch de origem invalida: ${HEAD_REF}"
+              exit 1
+            fi
+          fi
+
+          echo "Ultima versao encontrada: ${LATEST_VERSION:-nenhuma}"
+          echo "Criando tag ${NEW_TAG} no commit ${MERGE_SHA}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "${NEW_TAG}" "${MERGE_SHA}" -m "Release ${NEW_TAG} (${HEAD_REF})"
+          git push origin "refs/tags/${NEW_TAG}"
