@@ -8,6 +8,9 @@ import com.exemplo.comercio_virtuam.model.ItemVendaResponse;
 import com.exemplo.comercio_virtuam.model.Produto;
 import com.exemplo.comercio_virtuam.model.VendaResponse;
 import com.exemplo.comercio_virtuam.exception.EstoqueInsuficienteException;
+import com.exemplo.comercio_virtuam.model.ProdutoDestaque;
+import com.exemplo.comercio_virtuam.model.TipoProduto;
+import com.exemplo.comercio_virtuam.model.ProdutoImportado;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -23,6 +26,10 @@ public class LojaService {
     private final Map<Integer, Produto> produtos = new HashMap<>();
 
     public Produto cadastrarProduto(Integer codigo, BigDecimal preco) {
+        return cadastrarProduto(codigo, preco, TipoProduto.NORMAL);
+    }
+
+    public Produto cadastrarProduto(Integer codigo, BigDecimal preco, TipoProduto tipo) {
         // Valida campos obrigatorios ausentes ou valores invalidos (400 Bad Request)
         if (codigo == null || preco == null || preco.compareTo(BigDecimal.ZERO) < 0) {
             throw new DadosInvalidosException("Codigo e preco sao obrigatorios e o preco deve ser maior ou igual a zero.");
@@ -31,8 +38,17 @@ public class LojaService {
         if (produtos.containsKey(codigo)) {
             throw new ProdutoExistenteException("Ja existe um produto com o codigo: " + codigo);
         }
-        // Cria o produto com estoque inicial igual a 0
-        Produto novoProduto = new Produto(codigo, preco);
+        TipoProduto tipoEfetivo = (tipo != null) ? tipo : TipoProduto.NORMAL;
+
+        Produto novoProduto;
+        if (tipoEfetivo == TipoProduto.DESTAQUE) {
+            novoProduto = new ProdutoDestaque(codigo, preco);
+        } else if (tipoEfetivo == TipoProduto.IMPORTADO) {
+         novoProduto = new ProdutoImportado(codigo, preco);
+        } else {
+            novoProduto = new Produto(codigo, preco, tipoEfetivo);
+        }
+
         produtos.put(codigo, novoProduto);
         return novoProduto;
     }
@@ -102,7 +118,15 @@ public class LojaService {
                     produto.getEstoque()
             ));
         }
-
+        
+        // Atualiza pontuacao de popularidade para produtos DESTAQUE (1 ponto a cada 10 unidades)
+        for (Map.Entry<Integer, Integer> entry : quantidadeReservada.entrySet()) {
+            Produto produto = produtos.get(entry.getKey());
+            if (produto instanceof ProdutoDestaque produtoDestaque) {
+                produtoDestaque.adicionarPontuacaoVenda(entry.getValue());
+            }
+        }
+        
         return new VendaResponse(totalVenda, itensResponse);
     }
 
@@ -130,4 +154,17 @@ public class LojaService {
 
         return quantidadeTotalPorProduto;
     }
+    public List<ProdutoImportado> reajustarPrecosImportados(BigDecimal taxa) {
+    if (taxa == null) {
+        throw new DadosInvalidosException("A taxa percentual de reajuste e obrigatoria.");
+    }
+    List<ProdutoImportado> importadosAtualizados = new ArrayList<>();
+    for (Produto produto : produtos.values()) {
+        if (produto instanceof ProdutoImportado produtoImportado) {
+            produtoImportado.reajustarPreco(taxa);
+            importadosAtualizados.add(produtoImportado);
+        }
+    }
+    return importadosAtualizados;
+ }
 }
