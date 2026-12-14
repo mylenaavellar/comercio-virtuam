@@ -14,6 +14,10 @@ public class ProdutoImportado extends Produto {
         super(codigo, preco, TipoProduto.IMPORTADO);
     }
 
+    public ProdutoImportado(Integer codigo, BigDecimal preco, Integer estoque) {
+        super(codigo, preco, estoque, TipoProduto.IMPORTADO);
+    }
+
     public void reajustarPreco(BigDecimal taxaPercentual) {
         BigDecimal fator = BigDecimal.ONE.add(
                 taxaPercentual.divide(new BigDecimal("100"), 10, RoundingMode.HALF_UP)
