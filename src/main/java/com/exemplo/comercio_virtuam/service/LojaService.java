@@ -82,21 +82,7 @@ public class LojaService {
         }
 
         // Fase 1: Validacao atomica (nenhum estoque e alterado aqui)
-        Map<Integer, Integer> quantidadeReservada = new HashMap<>();
-        for (ItemVendaRequest item : itens) {
-            if (item == null || item.getCodigo() == null || item.getQuantidade() == null || item.getQuantidade() <= 0) {
-                throw new DadosInvalidosException("Cada item deve possuir codigo e quantidade valida maior que zero.");
-            }
-            Produto produto = produtos.get(item.getCodigo());
-            if (produto == null) {
-                throw new ProdutoNaoEncontradoException("Produto nao encontrado com o codigo: " + item.getCodigo());
-            }
-            int totalSolicitado = quantidadeReservada.getOrDefault(item.getCodigo(), 0) + item.getQuantidade();
-            if (produto.getEstoque() < totalSolicitado) {
-                throw new EstoqueInsuficienteException(item.getCodigo());
-            }
-            quantidadeReservada.put(item.getCodigo(), totalSolicitado);
-        }
+        Map<Integer, Integer> quantidadeReservada = validarEstoqueTotalPorProduto(itens);
 
         // Fase 2: Efetivacao da baixa no estoque e calculo dos valores
         BigDecimal totalVenda = BigDecimal.ZERO;
@@ -118,5 +104,30 @@ public class LojaService {
         }
 
         return new VendaResponse(totalVenda, itensResponse);
+    }
+
+    private Map<Integer, Integer> validarEstoqueTotalPorProduto(List<ItemVendaRequest> itens) {
+        Map<Integer, Integer> quantidadeTotalPorProduto = new HashMap<>();
+
+        for (ItemVendaRequest item : itens) {
+            if (item == null || item.getCodigo() == null || item.getQuantidade() == null || item.getQuantidade() <= 0) {
+                throw new DadosInvalidosException("Cada item deve possuir codigo e quantidade valida maior que zero.");
+            }
+            if (!produtos.containsKey(item.getCodigo())) {
+                throw new ProdutoNaoEncontradoException("Produto nao encontrado com o codigo: " + item.getCodigo());
+            }
+            quantidadeTotalPorProduto.merge(item.getCodigo(), item.getQuantidade(), Integer::sum);
+        }
+
+        for (Map.Entry<Integer, Integer> entry : quantidadeTotalPorProduto.entrySet()) {
+            Integer codigo = entry.getKey();
+            Integer totalSolicitado = entry.getValue();
+            Produto produto = produtos.get(codigo);
+            if (produto.getEstoque() < totalSolicitado) {
+                throw new EstoqueInsuficienteException(codigo);
+            }
+        }
+
+        return quantidadeTotalPorProduto;
     }
 }
